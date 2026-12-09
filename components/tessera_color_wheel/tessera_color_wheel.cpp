@@ -39,6 +39,12 @@ class WheelTile : public tessera::Tile {
     lv_obj_set_pos(title_, 0, 5);
     ui::set_text(title_, c.name && c.name[0] ? c.name : plugin_->text("title"));
 
+    power_ = ui::label(c.parent, Font::BODY, theme::INK);
+    lv_obj_set_size(power_, 66, ui::line_height(Font::BODY));
+    lv_obj_set_pos(power_, width_ - 68, 6);
+    lv_obj_set_style_text_align(power_, LV_TEXT_ALIGN_RIGHT, 0);
+    ui::set_text(power_, "ON/OFF");
+
     // A hue wheel drawn with 36 tiny LVGL arcs, not a 480x480 bitmap.
     // These are visual objects: Tessera handles the actual touch on the tile.
     for (int i = 0; i < SECTORS; ++i) {
@@ -118,6 +124,7 @@ class WheelTile : public tessera::Tile {
 
   void on_theme() override {
     ui::set_color(title_, theme::INK);
+    ui::set_color(power_, theme::INK);
     ui::set_color(percent_, theme::INK);
     ui::set_color(hint_, theme::MUTED);
     paint();
@@ -181,7 +188,7 @@ class WheelTile : public tessera::Tile {
   int width_=0, height_=0, cx_=0, cy_=0, radius_=0, bar_x_=0, bar_y_=0, bar_w_=0;
   int hue_=40, sat_=100, brightness_=70;
   bool on_=false;
-  lv_obj_t *title_{}, *middle_{}, *percent_{}, *marker_{}, *bar_{}, *fill_{}, *hint_{};
+  lv_obj_t *title_{}, *power_{}, *middle_{}, *percent_{}, *marker_{}, *bar_{}, *fill_{}, *hint_{};
 };
 
 void TesseraColorWheel::setup() {
