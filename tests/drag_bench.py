@@ -20,8 +20,24 @@ class GestureBench(bench.Bench):
 
     async def taps(self, compiled, origins, grid, boxes, out, view):
         await super().taps(compiled, origins, grid, boxes, out, view)
-        # Pixel coordinates of the official 480 x 480 Guition fixture.
-        x, y = 240, 235
+        # A long press on the actual 1x1 tile should open the full-screen card.
+        centre, _ = boxes[0]
+        await self.call("render_page", page=0)
+        await self.page_done(0)
+        before = await self.render("hold-before", keep=False)
+        await self.call("render_finger", x=centre[0], y=centre[1], down=True)
+        await asyncio.sleep(0.9)
+        await self.call("render_finger", x=centre[0], y=centre[1], down=False)
+        await asyncio.sleep(0.4)
+        after = await self.render("hold-after", keep=False)
+        assert after.tobytes() != before.tobytes(), "long press did not open the colour-wheel card"
+        await self.call("render_close_cards")
+        await asyncio.sleep(0.2)
+
+        # Open the card explicitly for repeatable tests of the ring and brightness bar.
+        await self.call("render_open_card", card="control", entity="light.nanoleaf", title="Colour wheel")
+        await asyncio.sleep(0.3)
+        x, y = 240, 250
         self.colors = []
         for i in range(31):
             angle = math.radians(i * 3)
@@ -45,8 +61,8 @@ class GestureBench(bench.Bench):
         assert abs(self.colors[-1]["hs"][0] - 90) <= 2, self.colors[-1]
         print("Hue trace", json.dumps(self.colors), flush=True)
         for label, start, end in [
-            ("saturation", (240, 235), (294, 235)),
-            ("brightness", (70, 402), (300, 402)),
+            ("saturation", (240, 250), (294, 250)),
+            ("brightness", (70, 404), (300, 404)),
         ]:
             self.colors.clear()
             points = [tuple(round(a + (b - a) * n / 20) for a, b in zip(start, end))
