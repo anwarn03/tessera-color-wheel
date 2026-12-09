@@ -1,5 +1,5 @@
 id: tessera_color_wheel
-version: 0.2.0
+version: 0.2.1
 api: "0.25"
 icon: palette
 maintainer: anwarn03
@@ -7,7 +7,7 @@ license: MIT
 stage: beta
 topics: [home]
 requires:
-  esphome: 2026.11.1
+  esphome: 2026.9.0
 boards: [guition]
 flash_kb: 51
 

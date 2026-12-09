@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Support the ESPHome 2026.9.0 toolchain shipped by Tessera 0.4.104.
+- Validate against both Tessera 0.4.104 and 0.4.116 in CI.
+
 ## 0.2.0
 
 - Live hue, saturation and brightness with an immediate local swatch, rate-limited previews and final release action.

@@ -10,6 +10,15 @@ permissions:
 
 jobs:
   guition:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tessera: '0.4.104'
+            core: 38608f9f9113bb6c634a9b1296b42f3a4c696b81
+          - tessera: '0.4.116'
+            core: ef3a419f74e972a4360fbcada473ebbd625b2488
+    name: Guition Tessera ${{ matrix.tessera }}
     runs-on: ubuntu-latest
     env:
       TESSERA_TREE: ${{ github.workspace }}/core
@@ -27,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: MaxGramser/homeassistant_espscreen
-          ref: ef3a419f74e972a4360fbcada473ebbd625b2488
+          ref: ${{ matrix.core }}
           path: core
       - uses: actions/setup-python@v5
         with:
@@ -64,5 +73,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: guition-preview
+          name: guition-preview-${{ matrix.tessera }}
           path: gesture-report/

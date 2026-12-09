@@ -10,9 +10,15 @@ While the selected value changes, the tile sends a typed `light.turn_on` action 
 
 For an isolated test screen, open Tessera’s Plugins page, choose **Add with a link**, enter this repository, then choose **Test a branch** and enter `feature/color-wheel-prototype`. Adding the plugin to a device starts a firmware build and update. Reserve that step for the hardware acceptance test. In the layout editor, place **Color wheel** as a full-page tile and choose the colour light that Home Assistant exposes.
 
+## Existing notification plugins
+
+Tessera 0.4.104 uses ESPHome 2026.9.0 and plugin API 0.29. The wheel requires API 0.25 and now permits that toolchain. Its CI also retains the Tessera 0.4.116 profile.
+
+Adding a plugin recompiles the screen firmware. A local notification plugin must remain included in the generated plugins YAML and build. A custom installation of `imessage_banner` has not been supplied for a combined test. Preserve its source folder, configuration and working firmware before installing the wheel on that screen.
+
 ## Validation
 
-The workflow pins the Tessera firmware and plugin tools, runs the official manifest check and strict light/dark Guition preview, simulates finger movement, inspects the native API actions, and compiles the ESP32-S3 firmware with ESPHome 2026.11.1. The test fixture uses a simulated Nanoleaf light. The screen and physical light still require an acceptance test for touch accuracy, actual response time, memory under load and final colour.
+The workflow pins the Tessera firmware and plugin tools, runs the official manifest check and strict light/dark Guition preview, simulates finger movement, inspects the native API actions, and compiles the ESP32-S3 firmware with the ESPHome version shipped by each pinned Tessera release. The test fixture uses a simulated Nanoleaf light. The screen and physical light still require an acceptance test for touch accuracy, actual response time, memory under load and final colour.
 
 The official preview can be reproduced with `python tools/preview.py /path/to/this/repo --board guition --strict` from the plugin tools repository after its setup. See [Tessera's testing guide](https://github.com/MaxGramser/tessera-plugins/blob/2a2bc9d864a46a9f69ea495073ee00705bea1ce1/docs/TESTING.md) and [the validation workflow](.github/workflows/validate.yml).
 
