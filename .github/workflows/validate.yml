@@ -32,3 +32,13 @@ jobs:
           cp -r plugin-source/components plugin-source/translations tessera-plugins/plugins/tessera_color_wheel/
           cd tessera-plugins
           python tools/check.py plugins/tessera_color_wheel
+      - name: Install native preview dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential libsdl2-dev git python3-venv
+      - name: Set up official Tessera preview compiler
+        run: |
+          cd tessera-plugins
+          python tools/preview.py --setup
+      - name: Compile and preview the 480x480 display
+        run: |
+          cd tessera-plugins
+          python tools/preview.py plugins/tessera_color_wheel --screen 480x480@4.8 --strict
