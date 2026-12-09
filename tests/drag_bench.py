@@ -29,7 +29,7 @@ class GestureBench(bench.Bench):
             await self.call("render_finger", x=px, y=py, down=True)
             await asyncio.sleep(0.026)
             if i in (0, 30):
-                image = await self.render(f"held-{i}", keep=False)
+                image = await self.render(f"held-{i}")
                 pixel = image.getpixel((x, y))
                 if i == 0:
                     first_pixel = pixel

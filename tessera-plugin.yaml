@@ -9,7 +9,7 @@ topics: [home]
 requires:
   esphome: 2026.11.1
 boards: [guition]
-flash_kb: 32
+flash_kb: 51
 
 permissions:
   home_assistant_actions:
