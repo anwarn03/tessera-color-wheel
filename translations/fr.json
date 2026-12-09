@@ -3,15 +3,15 @@
     "name": "Français"
   },
   "screen": {
-    "title": "Roue chromatique",
     "hint": "Teinte · Saturation · Luminosité",
     "off": "Éteint",
-    "power": "Marche"
+    "on": "Allumé"
   },
   "app": {
     "name": "Roue chromatique",
-    "summary": "Contrôlez la teinte, saturation et luminosité d'une lumière RGB Home Assistant.",
-    "tile_name": "Roue chromatique",
-    "tile_example": "Commande de lumière RGB"
+    "summary": "Touchez pour allumer ou éteindre. Maintenez pour ouvrir la roue en grand.",
+    "tile_name": "Lumière",
+    "tile_example": "Lampe RGB",
+    "card_name": "Roue chromatique"
   }
 }
