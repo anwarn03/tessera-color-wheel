@@ -1,0 +1,16 @@
+{
+  "_meta": {
+    "name": "Français"
+  },
+  "screen": {
+    "title": "Roue chromatique",
+    "hint": "Anneau : teinte  ·  Centre : saturation  ·  Barre : luminosité",
+    "off": "Éteint"
+  },
+  "app": {
+    "name": "Roue chromatique",
+    "summary": "Contrôlez la teinte, saturation et luminosité d'une lumière RGB Home Assistant.",
+    "tile_name": "Roue chromatique",
+    "tile_example": "Commande de lumière RGB"
+  }
+}
