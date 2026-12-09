@@ -1,0 +1,27 @@
+id: tessera_color_wheel
+version: 0.1.0
+api: "0.25"
+icon: palette
+maintainer: anwarn03
+license: MIT
+stage: beta
+topics: [home]
+requires:
+  esphome: 2026.6.2
+boards: any
+flash_kb: 32
+
+permissions:
+  home_assistant_actions:
+    - light.turn_on
+    - light.turn_off
+
+tiles:
+  - id: wheel
+    name: tile_name
+    icon: palette
+    sizes: { full: true }
+    memory: 3500
+    domains: [light]
+    attributes: [brightness, hs_color]
+    example: tile_example
