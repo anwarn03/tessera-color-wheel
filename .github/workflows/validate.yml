@@ -1,0 +1,34 @@
+name: Validate Tessera plugin
+on:
+  push:
+    branches: [feature/color-wheel-prototype, main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  plugin-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout color wheel
+        uses: actions/checkout@v4
+        with:
+          path: plugin-source
+      - name: Checkout official Tessera plugin tooling
+        uses: actions/checkout@v4
+        with:
+          repository: MaxGramser/tessera-plugins
+          path: tessera-plugins
+      - name: Python and dependencies
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pyyaml
+      - name: Validate manifest and source conventions
+        shell: bash
+        run: |
+          mkdir -p tessera-plugins/plugins/tessera_color_wheel
+          cp plugin-source/tessera-plugin.yaml plugin-source/plugin.yaml tessera-plugins/plugins/tessera_color_wheel/
+          cp plugin-source/README.md plugin-source/CHANGELOG.md tessera-plugins/plugins/tessera_color_wheel/
+          cp -r plugin-source/components plugin-source/translations tessera-plugins/plugins/tessera_color_wheel/
+          cd tessera-plugins
+          python tools/check.py plugins/tessera_color_wheel
