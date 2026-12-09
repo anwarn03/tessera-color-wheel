@@ -3,15 +3,15 @@
     "name": "English"
   },
   "screen": {
-    "title": "Color Wheel",
     "hint": "Hue · Saturation · Brightness",
     "off": "Off",
-    "power": "Power"
+    "on": "On"
   },
   "app": {
     "name": "Color Wheel",
-    "summary": "Choose hue, saturation and brightness for a Home Assistant RGB light.",
-    "tile_name": "Color wheel",
-    "tile_example": "RGB light control"
+    "summary": "Tap to switch your light. Hold to open the full-screen colour wheel.",
+    "tile_name": "Light",
+    "tile_example": "RGB light",
+    "card_name": "Colour wheel"
   }
 }
