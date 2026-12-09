@@ -65,7 +65,7 @@ class WheelTile : public tessera::Tile {
     lv_obj_set_pos(middle_, cx_ - 47, cy_ - 47);
     lv_obj_set_style_radius(middle_, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_border_width(middle_, 2, 0);
-    lv_obj_set_style_border_color(middle_, lv_color_white(), 0);
+    lv_obj_set_style_border_color(middle_, ui::color(theme::INK), 0);
     lv_obj_set_style_bg_opa(middle_, LV_OPA_COVER, 0);
     lv_obj_clear_flag(middle_, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
 
@@ -78,7 +78,7 @@ class WheelTile : public tessera::Tile {
     lv_obj_set_size(marker_, 16, 16);
     lv_obj_set_style_radius(marker_, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(marker_, lv_color_white(), 0);
-    lv_obj_set_style_border_color(marker_, lv_color_black(), 0);
+    lv_obj_set_style_border_color(marker_, ui::color(theme::MUTED), 0);
     lv_obj_set_style_border_width(marker_, 2, 0);
     lv_obj_clear_flag(marker_, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
 
@@ -90,7 +90,7 @@ class WheelTile : public tessera::Tile {
     lv_obj_set_pos(bar_, bar_x_, bar_y_);
     lv_obj_set_size(bar_, bar_w_, 16);
     lv_obj_set_style_radius(bar_, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_bg_color(bar_, lv_color_hex(0x454545), 0);
+    lv_obj_set_style_bg_color(bar_, ui::color(theme::MUTED), 0);
     lv_obj_set_style_border_width(bar_, 0, 0);
     lv_obj_clear_flag(bar_, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
 
