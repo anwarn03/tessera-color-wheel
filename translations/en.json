@@ -4,8 +4,9 @@
   },
   "screen": {
     "title": "Color Wheel",
-    "hint": "Ring: hue  ·  Middle: saturation  ·  Bar: brightness",
-    "off": "Off"
+    "hint": "Hue · Saturation · Brightness",
+    "off": "Off",
+    "power": "Power"
   },
   "app": {
     "name": "Color Wheel",

@@ -1,46 +1,21 @@
 # Tessera Color Wheel
 
-Experimental RGB color-wheel tile for [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) and Home Assistant, targeting a 480×480 Guition ESP32-S3.
+A full-page light tile for the 4-inch Guition ESP32-S3-4848S040 (480 × 480). Select a colour-capable Home Assistant light as the tile's entity. A Matter light uses its existing Home Assistant integration.
 
-**Status: experimental source code — not yet compile-tested or validated on hardware. Do not deploy on a production screen yet.**
+Drag around the ring for hue, drag radially inside it for saturation, or slide the bottom bar for brightness. The control you first touch stays selected through the gesture. The centre shows the selected colour and brightness immediately. The power label toggles the light through Tessera's tap handler.
 
-## Version 0.1.0 prototype
+While the selected value changes, the tile sends a typed `light.turn_on` action with `hs_color` and `brightness_pct` at most once per 125 ms. The release sends the final selection immediately, including when a preview was just sent. A lost press cancels the gesture. Home Assistant state updates received during the gesture leave the preview under the finger's control. The local swatch shows the requested colour. The light's response depends on Home Assistant and the device.
 
-- Full-page independent Tessera light tile (does **not** replace Tessera's existing light popup).
-- Segmented hue ring (36 LVGL arc objects, no full-frame bitmap).
-- Touch ring for hue, center for saturation and bottom bar for brightness.
-- On/off action in the top-right area.
-- Sends `light.turn_on` with `hs_color` and `brightness_pct`, or `light.turn_off`, over Tessera's Home Assistant action interface.
-- Displays light state, brightness, and selected hue where entity attributes are available.
-- English and French translations.
+## Validation
 
-## Files
+The workflow pins the Tessera firmware and plugin tools, runs the official manifest check and strict light/dark Guition preview, simulates finger movement, inspects the native API actions, and compiles the ESP32-S3 firmware with ESPHome 2026.11.1. The test fixture uses a simulated Nanoleaf light. The screen and physical light still require an acceptance test for touch accuracy, actual response time, memory under load and final colour.
 
-`tessera-plugin.yaml` describes the plugin, permission grants, full-page tile and light-domain entity.
-`plugin.yaml` enables the ESPHome component.
-`components/tessera_color_wheel/` contains the ESPHome binding and the C++ LVGL UI.
-`translations/` contains on-screen and app strings.
-`CHANGELOG.md` tracks prototype changes.
+The official preview can be reproduced with `python tools/preview.py /path/to/this/repo --board guition --strict` from the plugin tools repository after its setup. See [Tessera's testing guide](https://github.com/MaxGramser/tessera-plugins/blob/2a2bc9d864a46a9f69ea495073ee00705bea1ce1/docs/TESTING.md) and [the validation workflow](.github/workflows/validate.yml).
 
-## Set up
+## Resources
 
-**Do not install this experimental build on a production screen yet.** Once compilation and device tests pass, open Tessera → Plugins → Add with a link, paste this repository URL and select the test branch. Add the Color Wheel tile as a full-page light tile and select a Home Assistant RGB light entity in its settings. Keep a backup of your working firmware.
-
-## Known limitations
-
-- **Compilation not verified.** Tessera's installed firmware API and LVGL version need to be checked before a device build.
-- The current implementation responds to **taps**, not continuous dragging. Finger-drag behavior requires a safe touch-event integration.
-- The 36-hue-sector rendering is a visual approximation rather than a smooth gradient; runtime memory and performance remain unmeasured.
-- The on/off command in the top-right is functional in code but does not yet update optimistically.
-- No guarantee of support for white temperature controls or Nanoleaf-specific effects.
-- Test on a separate configuration or back up the ESPHome firmware before flashing.
-
-## How to validate
-
-Follow [Tessera's official testing guide](https://github.com/MaxGramser/tessera-plugins/blob/main/docs/TESTING.md). Use the official `tools/check.py` and `tools/preview.py`, followed by a real-device test, **before** tagging a release. This repository's work is isolated on `feature/color-wheel-prototype` until those checks pass.
-
-For testing a branch in the Tessera app, use **Plugins → Add with a link → Test a branch**, but do not attempt installation until the compiler and memory checks have passed.
+One drawing object paints the 36 ring sectors. Four labels and seven basic LVGL objects are retained in total. Tessera's rough layout estimates (100 bytes per label and 80 per block) imply about 960 bytes for those objects before styles, text, callbacks, tile state and allocator overhead. The manifest reserves 12,000 bytes per tile. The plugin does not retain a colour bitmap. A 480 × 480 RGB565 bitmap alone would require 460,800 bytes. Peak heap and frame time require measurements on the panel.
 
 ## License
 
-MIT. This repository's firmware component is intended to be linked into Tessera firmware distributed under AGPL-3.0.
+MIT. The firmware component links into Tessera firmware distributed under AGPL-3.0.

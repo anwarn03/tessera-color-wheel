@@ -4,8 +4,9 @@
   },
   "screen": {
     "title": "Roue chromatique",
-    "hint": "Anneau : teinte  ·  Centre : saturation  ·  Barre : luminosité",
-    "off": "Éteint"
+    "hint": "Teinte · Saturation · Luminosité",
+    "off": "Éteint",
+    "power": "Marche"
   },
   "app": {
     "name": "Roue chromatique",

@@ -12,10 +12,10 @@ namespace {
 constexpr float PI = 3.14159265358979323846f;
 constexpr int SECTORS = 36;
 int clamp_int(int v, int lo, int hi) { return std::max(lo, std::min(v, hi)); }
-lv_color_t hue_color(int hue, int saturation = 100) {
+lv_color_t hue_color(int hue, int saturation = 100, int value = 100) {
   return lv_color_hsv_to_rgb(static_cast<uint16_t>(hue % 360),
                              static_cast<uint8_t>(clamp_int(saturation, 0, 100)),
-                             100);
+                             static_cast<uint8_t>(value));
 }
 }  // namespace
 
@@ -34,7 +34,7 @@ class WheelTile : public tessera::Tile {
     radius_ = std::max(52, radius_);
 
     title_ = ui::label(c.parent, Font::TITLE, theme::INK);
-    lv_obj_set_size(title_, width_, ui::line_height(Font::TITLE));
+    lv_obj_set_size(title_, width_ - 78, ui::line_height(Font::TITLE));
     lv_obj_set_style_text_align(title_, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_pos(title_, 0, 5);
     ui::set_text(title_, c.name && c.name[0] ? c.name : plugin_->text("title"));
@@ -43,22 +43,15 @@ class WheelTile : public tessera::Tile {
     lv_obj_set_size(power_, 66, ui::line_height(Font::BODY));
     lv_obj_set_pos(power_, width_ - 68, 6);
     lv_obj_set_style_text_align(power_, LV_TEXT_ALIGN_RIGHT, 0);
-    ui::set_text(power_, "ON/OFF");
+    ui::set_text(power_, plugin_->text("power"));
 
-    // A hue wheel drawn with 36 tiny LVGL arcs, not a 480x480 bitmap.
-    // These are visual objects: Tessera handles the actual touch on the tile.
-    for (int i = 0; i < SECTORS; ++i) {
-      auto *a = lv_arc_create(c.parent);
-      lv_obj_set_size(a, radius_ * 2, radius_ * 2);
-      lv_obj_set_pos(a, cx_ - radius_, cy_ - radius_);
-      lv_obj_clear_flag(a, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_set_style_bg_opa(a, LV_OPA_TRANSP, LV_PART_MAIN);
-      lv_obj_set_style_arc_opa(a, LV_OPA_TRANSP, LV_PART_MAIN);
-      lv_obj_set_style_arc_width(a, 24, LV_PART_INDICATOR);
-      lv_obj_set_style_arc_rounded(a, false, LV_PART_INDICATOR);
-      lv_obj_set_style_arc_color(a, hue_color(i * 360 / SECTORS), LV_PART_INDICATOR);
-      lv_arc_set_angles(a, i * 360 / SECTORS, (i + 1) * 360 / SECTORS + 1);
-    }
+    auto *ring = lv_obj_create(c.parent);
+    lv_obj_remove_style_all(ring);
+    lv_obj_remove_flag(ring, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(ring, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(ring, radius_ * 2, radius_ * 2);
+    lv_obj_set_pos(ring, cx_ - radius_, cy_ - radius_);
+    lv_obj_add_event_cb(ring, draw_ring, LV_EVENT_DRAW_MAIN, this);
 
     middle_ = lv_obj_create(c.parent);
     lv_obj_set_size(middle_, 94, 94);
@@ -67,49 +60,56 @@ class WheelTile : public tessera::Tile {
     lv_obj_set_style_border_width(middle_, 2, 0);
     lv_obj_set_style_border_color(middle_, ui::color(theme::INK), 0);
     lv_obj_set_style_bg_opa(middle_, LV_OPA_COVER, 0);
-    lv_obj_clear_flag(middle_, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(middle_, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(middle_, LV_OBJ_FLAG_CLICKABLE);
 
     percent_ = ui::label(c.parent, Font::BODY_LARGE, theme::INK);
-    lv_obj_set_width(percent_, 90);
-    lv_obj_set_pos(percent_, cx_ - 45, cy_ - ui::line_height(Font::BODY_LARGE) / 2);
-    lv_obj_set_style_text_align(percent_, LV_TEXT_ALIGN_CENTER, 0);
-
     marker_ = lv_obj_create(c.parent);
     lv_obj_set_size(marker_, 16, 16);
     lv_obj_set_style_radius(marker_, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(marker_, lv_color_white(), 0);
     lv_obj_set_style_border_color(marker_, ui::color(theme::MUTED), 0);
     lv_obj_set_style_border_width(marker_, 2, 0);
-    lv_obj_clear_flag(marker_, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(marker_, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(marker_, LV_OBJ_FLAG_SCROLLABLE);
 
-    // Bottom brightness control is intentionally static; tap to adjust it.
+    // The invisible input area extends above and below the visible track.
     bar_y_ = std::min(height_ - 56, cy_ + radius_ + 26);
     bar_x_ = 36;
-    bar_w_ = std::max(30, width_ - 72);
+    bar_w_ = std::max(30, width_ - 128);
+    lv_obj_set_width(percent_, 58);
+    lv_obj_set_pos(percent_, bar_x_ + bar_w_ + 3, bar_y_ + 8 - ui::line_height(Font::BODY_LARGE) / 2);
+    lv_obj_set_style_text_align(percent_, LV_TEXT_ALIGN_RIGHT, 0);
     bar_ = lv_obj_create(c.parent);
     lv_obj_set_pos(bar_, bar_x_, bar_y_);
     lv_obj_set_size(bar_, bar_w_, 16);
     lv_obj_set_style_radius(bar_, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(bar_, ui::color(theme::MUTED), 0);
     lv_obj_set_style_border_width(bar_, 0, 0);
-    lv_obj_clear_flag(bar_, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(bar_, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(bar_, LV_OBJ_FLAG_SCROLLABLE);
 
     fill_ = lv_obj_create(c.parent);
     lv_obj_set_pos(fill_, bar_x_, bar_y_);
     lv_obj_set_size(fill_, bar_w_, 16);
     lv_obj_set_style_radius(fill_, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_border_width(fill_, 0, 0);
-    lv_obj_clear_flag(fill_, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(fill_, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(fill_, LV_OBJ_FLAG_SCROLLABLE);
 
     hint_ = ui::label(c.parent, Font::BODY, theme::MUTED);
     lv_obj_set_size(hint_, width_, ui::line_height(Font::BODY));
     lv_obj_set_pos(hint_, 0, std::min(height_ - ui::line_height(Font::BODY), bar_y_ + 21));
     lv_obj_set_style_text_align(hint_, LV_TEXT_ALIGN_CENTER, 0);
     ui::set_text(hint_, plugin_->text("hint"));
+    // Only the two drawing controls capture drags. Power and page margins use Tessera taps.
+    dial_pad_ = touch_pad(c.parent, cx_ - radius_, cy_ - radius_, radius_ * 2, radius_ * 2);
+    touch_pad(c.parent, bar_x_, bar_y_ - 8, bar_w_, 32);
     paint();
   }
 
   void on_state(JsonObjectConst state) override {
+    if (control_ != Control::none) return;
     std::string s = state["state"] | "";
     on_ = s == "on";
     if (state["attributes"]["brightness"].is<int>())
@@ -127,6 +127,9 @@ class WheelTile : public tessera::Tile {
     ui::set_color(power_, theme::INK);
     ui::set_color(percent_, theme::INK);
     ui::set_color(hint_, theme::MUTED);
+    lv_obj_set_style_border_color(marker_, ui::color(theme::MUTED), 0);
+    lv_obj_set_style_border_color(middle_, ui::color(theme::INK), 0);
+    lv_obj_set_style_bg_color(bar_, ui::color(theme::MUTED), 0);
     paint();
   }
 
@@ -134,33 +137,98 @@ class WheelTile : public tessera::Tile {
     if (entity_.empty()) return;
     auto p = tessera::tap_point();
     if (p.x < 0 || p.y < 0) return;
-    const int dx = p.x - cx_, dy = p.y - cy_;
-    const int rr = dx * dx + dy * dy;
-    const int inner = std::max(4, radius_ - 34);
-
-    // Tap the outer ring to set hue. Tap inside it to set saturation.
-    if (rr <= (radius_ + 15) * (radius_ + 15)) {
-      if (rr >= inner * inner) {
-        float degrees = std::atan2(static_cast<float>(dy), static_cast<float>(dx)) * 180.f / PI;
-        if (degrees < 0) degrees += 360.f;
-        hue_ = clamp_int(static_cast<int>(degrees), 0, 359);
-      } else {
-        sat_ = clamp_int(static_cast<int>(std::sqrt(static_cast<float>(rr)) * 100.f / inner), 0, 100);
-      }
-      send_color();
-      return;
-    }
-    if (p.y >= bar_y_ - 14 && p.y <= bar_y_ + 34) {
-      brightness_ = clamp_int((p.x - bar_x_) * 100 / bar_w_, 1, 100);
-      send_color();
-      return;
-    }
-    // Top-right corner toggles power.
     if (p.y < 55 && p.x > width_ - 72)
       tessera::action(on_ ? "light.turn_off" : "light.turn_on", entity_);
   }
 
  private:
+  static void draw_ring(lv_event_t *event) {
+    auto *wheel = static_cast<WheelTile *>(lv_event_get_user_data(event));
+    lv_area_t bounds;
+    lv_obj_get_coords(lv_event_get_current_target_obj(event), &bounds);
+    lv_draw_arc_dsc_t arc;
+    lv_draw_arc_dsc_init(&arc);
+    arc.center = {bounds.x1 + wheel->radius_, bounds.y1 + wheel->radius_};
+    arc.radius = wheel->radius_;
+    arc.width = 24;
+    for (int i = 0; i < SECTORS; ++i) {
+      arc.start_angle = i * 360 / SECTORS;
+      arc.end_angle = (i + 1) * 360 / SECTORS;
+      arc.color = hue_color(i * 360 / SECTORS);
+      lv_draw_arc(lv_event_get_layer(event), &arc);
+    }
+  }
+
+  enum class Control { none, hue, saturation, brightness };
+  Control control_ = Control::none;
+  lv_obj_t *dial_pad_{};
+  uint32_t last_preview_{};
+  bool preview_sent_{}, dirty_{};
+
+  lv_obj_t *touch_pad(lv_obj_t *parent, int x, int y, int w, int h) {
+    auto *pad = lv_obj_create(parent);
+    lv_obj_remove_style_all(pad);
+    lv_obj_set_pos(pad, x, y);
+    lv_obj_set_size(pad, w, h);
+    lv_obj_remove_flag(pad, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(pad, LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_add_flag(pad, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(pad, LV_OBJ_FLAG_PRESS_LOCK);
+    for (auto code : {LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
+      lv_obj_add_event_cb(pad, touch_event, code, this);
+    return pad;
+  }
+
+  static void touch_event(lv_event_t *event) {
+    auto *tile = static_cast<WheelTile *>(lv_event_get_user_data(event));
+    tile->touch(event);
+  }
+
+  void touch(lv_event_t *event) {
+    const auto code = lv_event_get_code(event);
+    if (code == LV_EVENT_PRESS_LOST) {
+      control_ = Control::none;
+      return;
+    }
+    auto *input = lv_event_get_indev(event);
+    if (!input || entity_.empty()) return;
+    auto *pad = lv_event_get_current_target_obj(event);
+    lv_area_t bounds;
+    lv_obj_get_coords(pad, &bounds);
+    lv_point_t point;
+    lv_indev_get_point(input, &point);
+    const int dx = point.x - bounds.x1 - radius_, dy = point.y - bounds.y1 - radius_;
+    const int distance = static_cast<int>(std::hypot(dx, dy));
+    const int inner = std::max(1, radius_ - 28);
+    if (control_ == Control::none) {
+      if (code == LV_EVENT_RELEASED) return;
+      if (pad == dial_pad_ && distance > radius_) return;
+      control_ = pad != dial_pad_ ? Control::brightness
+               : distance >= inner ? Control::hue : Control::saturation;
+      dirty_ = true;
+    }
+    const int old_hue = hue_, old_sat = sat_, old_brightness = brightness_;
+    if (control_ == Control::brightness)
+      brightness_ = clamp_int((point.x - bounds.x1) * 100 / std::max(1, bar_w_ - 1), 1, 100);
+    else if (control_ == Control::saturation)
+      sat_ = clamp_int(distance * 100 / inner, 0, 100);
+    else if (dx || dy)
+      hue_ = (static_cast<int>(std::lround(std::atan2(dy, dx) * 180.f / PI)) + 360) % 360;
+    if (!on_ || old_hue != hue_ || old_sat != sat_ || old_brightness != brightness_) {
+      on_ = true;
+      dirty_ = true;
+      paint();
+    }
+    const uint32_t now = lv_tick_get();
+    if (code == LV_EVENT_RELEASED || (dirty_ && (!preview_sent_ || now - last_preview_ >= 125))) {
+      send_color();
+      last_preview_ = now;
+      preview_sent_ = true;
+      dirty_ = false;
+    }
+    if (code == LV_EVENT_RELEASED) control_ = Control::none;
+  }
+
   void send_color() {
     JsonDocument params;
     auto hs = params["hs_color"].to<JsonArray>();
@@ -172,7 +240,7 @@ class WheelTile : public tessera::Tile {
 
   void paint() {
     if (!middle_) return;
-    lv_obj_set_style_bg_color(middle_, hue_color(hue_, sat_), 0);
+    lv_obj_set_style_bg_color(middle_, hue_color(hue_, sat_, brightness_), 0);
     lv_obj_set_style_bg_color(fill_, hue_color(hue_, sat_), 0);
     lv_obj_set_width(fill_, std::max(1, bar_w_ * brightness_ / 100));
     const float rad = hue_ * PI / 180.f;
