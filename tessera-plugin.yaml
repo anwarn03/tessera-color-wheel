@@ -1,5 +1,5 @@
 id: tessera_color_wheel
-version: 0.2.1
+version: 0.2.2
 api: "0.25"
 icon: palette
 maintainer: anwarn03
@@ -20,8 +20,11 @@ tiles:
   - id: wheel
     name: tile_name
     icon: palette
-    sizes: { full: true }
+    sizes: { min: 1x1, max: 1x1 }
     memory: 12000
     domains: [light]
     attributes: [brightness, hs_color]
     example: tile_example
+
+cards:
+  - { id: control, name: card_name, wide: true }
