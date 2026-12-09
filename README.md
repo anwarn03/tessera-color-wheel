@@ -1,36 +1,42 @@
 # Tessera Color Wheel
 
-A planned lightweight, local RGB/HSV color-wheel tile for [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) and Home Assistant lights.
+Experimental RGB color-wheel tile for [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) and Home Assistant, targeting a 480×480 Guition ESP32-S3.
 
-> **Status: design / not installable yet.** The firmware component, translations, and manifest have not been implemented or tested. Do not add this repository to a production Tessera screen yet.
+**Status: experimental source code — not yet compile-tested or validated on hardware. Do not deploy on a production screen yet.**
 
-## Goal
+## Version 0.1.0 prototype
 
-Offer a touch-friendly circular color picker on a 480×480 Guition ESP32-S3 display, connected to a chosen Home Assistant `light` entity (initially tested with Nanoleaf Matter over Thread).
+- Full-page independent Tessera light tile (does **not** replace Tessera's existing light popup).
+- Segmented hue ring (36 LVGL arc objects, no full-frame bitmap).
+- Touch ring for hue, center for saturation and bottom bar for brightness.
+- On/off action in the top-right area.
+- Sends `light.turn_on` with `hs_color` and `brightness_pct`, or `light.turn_off`, over Tessera's Home Assistant action interface.
+- Displays light state, brightness, and selected hue where entity attributes are available.
+- English and French translations.
 
-### Proposed first version
+## Files
 
-- An **independent plugin tile** (not a replacement for Tessera's built-in light control).
-- Full-page color-wheel interaction if supported by the installed Tessera plugin API.
-- Hue and saturation selection, brightness and on/off controls.
-- Home Assistant light action, with state feedback.
-- Reusable with RGB/RGBW lights beyond Nanoleaf.
-- No Bluetooth, cloud service, or external images required.
-- Memory-conscious drawing and rate-limited color updates.
+`tessera-plugin.yaml` describes the plugin, permission grants, full-page tile and light-domain entity.
+`plugin.yaml` enables the ESPHome component.
+`components/tessera_color_wheel/` contains the ESPHome binding and the C++ LVGL UI.
+`translations/` contains on-screen and app strings.
+`CHANGELOG.md` tracks prototype changes.
 
-## Technical constraints to verify
+## Known limitations
 
-1. Confirm the installed Tessera firmware/plugin API version; the upstream development API may be newer than the installed release.
-2. Use official `tessera::Plugin`, tile or popup APIs and declared Home Assistant action permissions.
-3. Confirm whether a full-page plugin tile or plugin-owned popup can host a touch-drag color wheel on this firmware.
-4. Avoid a 480×480 full-color bitmap: it would consume significant RAM. Prefer procedural drawing or a compact generated asset, benchmarked on hardware.
-5. Check available heap/PSRAM, firmware size, touch performance and Home Assistant feedback before calling this stable.
-6. Run the official plugin checker, preview/build checks and an isolated device test before publishing a release.
+- **Compilation not verified.** Tessera's installed firmware API and LVGL version need to be checked before a device build.
+- The current implementation responds to **taps**, not continuous dragging. Finger-drag behavior requires a safe touch-event integration.
+- The 36-hue-sector rendering is a visual approximation rather than a smooth gradient; runtime memory and performance remain unmeasured.
+- The on/off command in the top-right is functional in code but does not yet update optimistically.
+- No guarantee of support for white temperature controls or Nanoleaf-specific effects.
+- Test on a separate configuration or back up the ESPHome firmware before flashing.
 
-## Reference implementation
+## How to validate
 
-Official template and guidelines: [MaxGramser/tessera-plugins/template](https://github.com/MaxGramser/tessera-plugins/tree/main/template) and [making a plugin](https://github.com/MaxGramser/tessera-plugins/blob/main/docs/MAKING_A_PLUGIN.md).
+Follow [Tessera's official testing guide](https://github.com/MaxGramser/tessera-plugins/blob/main/docs/TESTING.md). Use the official `tools/check.py` and `tools/preview.py`, followed by a real-device test, **before** tagging a release. This repository's work is isolated on `feature/color-wheel-prototype` until those checks pass.
 
-## Development
+For testing a branch in the Tessera app, use **Plugins → Add with a link → Test a branch**, but do not attempt installation until the compiler and memory checks have passed.
 
-Development takes place on the `feature/color-wheel-prototype` branch until the component compiles and works on the target screen. The existing screen setup and other plugins are not modified by this repository.
+## License
+
+MIT. This repository's firmware component is intended to be linked into Tessera firmware distributed under AGPL-3.0.
