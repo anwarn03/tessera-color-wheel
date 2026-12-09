@@ -1,0 +1,16 @@
+{
+  "_meta": {
+    "name": "English"
+  },
+  "screen": {
+    "title": "Color Wheel",
+    "hint": "Ring: hue  ·  Middle: saturation  ·  Bar: brightness",
+    "off": "Off"
+  },
+  "app": {
+    "name": "Color Wheel",
+    "summary": "Choose hue, saturation and brightness for a Home Assistant RGB light.",
+    "tile_name": "Color wheel",
+    "tile_example": "RGB light control"
+  }
+}
