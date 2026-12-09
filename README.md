@@ -22,6 +22,10 @@ Experimental RGB color-wheel tile for [Tessera](https://github.com/MaxGramser/ho
 `translations/` contains on-screen and app strings.
 `CHANGELOG.md` tracks prototype changes.
 
+## Set up
+
+**Do not install this experimental build on a production screen yet.** Once compilation and device tests pass, open Tessera → Plugins → Add with a link, paste this repository URL and select the test branch. Add the Color Wheel tile as a full-page light tile and select a Home Assistant RGB light entity in its settings. Keep a backup of your working firmware.
+
 ## Known limitations
 
 - **Compilation not verified.** Tessera's installed firmware API and LVGL version need to be checked before a device build.
