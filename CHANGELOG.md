@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.2.1
+## 0.2.2
 
-- Support the ESPHome 2026.9.0 toolchain shipped by Tessera 0.4.104.
-- Validate against both Tessera 0.4.104 and 0.4.116 in CI.
+- Start with a compact light tile: short tap toggles it, long press opens the full-screen colour wheel.
+- Keep the colour preview responsive when no light entity has been linked yet.
 
 ## 0.2.0
 
