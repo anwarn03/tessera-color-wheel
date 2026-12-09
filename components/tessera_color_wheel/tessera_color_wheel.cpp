@@ -19,12 +19,12 @@ lv_color_t hue_color(int hue, int saturation = 100, int value = 100) {
 }
 }  // namespace
 
-// One independent full-page light tile. The core owns its LVGL children and lifetime.
-class WheelTile : public tessera::Tile {
+// The colour picker lives in Tessera's full-screen card.
+class WheelCard : public tessera::Card {
  public:
-  explicit WheelTile(const tessera::Plugin *plugin) : plugin_(plugin) {}
+  explicit WheelCard(const tessera::Plugin *plugin) : plugin_(plugin) {}
 
-  void create(const tessera::TileContext &c) override {
+  void open(const tessera::CardContext &c) override {
     entity_ = c.entity ? c.entity : "";
     width_ = c.width;
     height_ = c.height;
@@ -32,18 +32,6 @@ class WheelTile : public tessera::Tile {
     cy_ = std::max(95, height_ / 2 - 25);
     radius_ = std::min({(width_ - 34) / 2, (height_ - 112) / 2, 164});
     radius_ = std::max(52, radius_);
-
-    title_ = ui::label(c.parent, Font::TITLE, theme::INK);
-    lv_obj_set_size(title_, width_ - 78, ui::line_height(Font::TITLE));
-    lv_obj_set_style_text_align(title_, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(title_, 0, 5);
-    ui::set_text(title_, c.name && c.name[0] ? c.name : plugin_->text("title"));
-
-    power_ = ui::label(c.parent, Font::BODY, theme::INK);
-    lv_obj_set_size(power_, 66, ui::line_height(Font::BODY));
-    lv_obj_set_pos(power_, width_ - 68, 6);
-    lv_obj_set_style_text_align(power_, LV_TEXT_ALIGN_RIGHT, 0);
-    ui::set_text(power_, plugin_->text("power"));
 
     auto *ring = lv_obj_create(c.parent);
     lv_obj_remove_style_all(ring);
@@ -123,8 +111,6 @@ class WheelTile : public tessera::Tile {
   }
 
   void on_theme() override {
-    ui::set_color(title_, theme::INK);
-    ui::set_color(power_, theme::INK);
     ui::set_color(percent_, theme::INK);
     ui::set_color(hint_, theme::MUTED);
     lv_obj_set_style_border_color(marker_, ui::color(theme::MUTED), 0);
@@ -133,17 +119,9 @@ class WheelTile : public tessera::Tile {
     paint();
   }
 
-  void on_tap() override {
-    if (entity_.empty()) return;
-    auto p = tessera::tap_point();
-    if (p.x < 0 || p.y < 0) return;
-    if (p.y < 55 && p.x > width_ - 72)
-      tessera::action(on_ ? "light.turn_off" : "light.turn_on", entity_);
-  }
-
  private:
   static void draw_ring(lv_event_t *event) {
-    auto *wheel = static_cast<WheelTile *>(lv_event_get_user_data(event));
+    auto *wheel = static_cast<WheelCard *>(lv_event_get_user_data(event));
     lv_area_t bounds;
     lv_obj_get_coords(lv_event_get_current_target_obj(event), &bounds);
     lv_draw_arc_dsc_t arc;
@@ -180,8 +158,8 @@ class WheelTile : public tessera::Tile {
   }
 
   static void touch_event(lv_event_t *event) {
-    auto *tile = static_cast<WheelTile *>(lv_event_get_user_data(event));
-    tile->touch(event);
+    auto *wheel = static_cast<WheelCard *>(lv_event_get_user_data(event));
+    wheel->touch(event);
   }
 
   void touch(lv_event_t *event) {
@@ -191,7 +169,7 @@ class WheelTile : public tessera::Tile {
       return;
     }
     auto *input = lv_event_get_indev(event);
-    if (!input || entity_.empty()) return;
+    if (!input) return;
     auto *pad = lv_event_get_current_target_obj(event);
     lv_area_t bounds;
     lv_obj_get_coords(pad, &bounds);
@@ -230,6 +208,9 @@ class WheelTile : public tessera::Tile {
   }
 
   void send_color() {
+    // Keep the on-screen preview responsive even when the tile has not yet
+    // been linked to a Home Assistant light. There is simply nowhere to send it.
+    if (entity_.empty()) return;
     JsonDocument params;
     auto hs = params["hs_color"].to<JsonArray>();
     hs.add(hue_);
@@ -256,10 +237,93 @@ class WheelTile : public tessera::Tile {
   int width_=0, height_=0, cx_=0, cy_=0, radius_=0, bar_x_=0, bar_y_=0, bar_w_=0;
   int hue_=40, sat_=100, brightness_=70;
   bool on_=false;
-  lv_obj_t *title_{}, *power_{}, *middle_{}, *percent_{}, *marker_{}, *bar_{}, *fill_{}, *hint_{};
+  lv_obj_t *middle_{}, *percent_{}, *marker_{}, *bar_{}, *fill_{}, *hint_{};
+};
+
+// The page tile stays compact: a short tap switches the light, a hold opens the picker card.
+class LightTile : public tessera::Tile {
+ public:
+  explicit LightTile(const tessera::Plugin *plugin) : plugin_(plugin) {}
+  ~LightTile() override {
+    if (root_) lv_obj_remove_event_cb(root_, hold_event);
+  }
+
+  void create(const tessera::TileContext &c) override {
+    entity_ = c.entity ? c.entity : "";
+    tile_ = c.tile;
+    root_ = lv_obj_get_parent(c.parent);
+    if (root_) lv_obj_add_event_cb(root_, hold_event, LV_EVENT_LONG_PRESSED, this);
+
+    int side = std::min(c.width, c.height);
+    int dot = std::max(16, std::min(34, side / 3));
+    swatch_ = lv_obj_create(c.parent);
+    lv_obj_remove_flag(swatch_, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
+    lv_obj_set_size(swatch_, dot, dot);
+    lv_obj_set_style_radius(swatch_, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_opa(swatch_, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(swatch_, 1, 0);
+    lv_obj_set_style_border_color(swatch_, ui::color(theme::LINE), 0);
+    lv_obj_align(swatch_, LV_ALIGN_TOP_MID, 0, std::max(5, side / 10));
+
+    name_ = ui::label(c.parent, Font::BODY_LARGE, theme::INK);
+    lv_obj_set_width(name_, c.width - 12);
+    lv_obj_set_style_text_align(name_, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(name_, LV_ALIGN_CENTER, 0, 8);
+    ui::set_text(name_, c.name && c.name[0] ? c.name : plugin_->text("tile_name"));
+
+    state_ = ui::label(c.parent, Font::BODY, theme::MUTED);
+    lv_obj_set_width(state_, c.width - 12);
+    lv_obj_set_style_text_align(state_, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(state_, LV_ALIGN_BOTTOM_MID, 0, -std::max(4, side / 12));
+    paint();
+  }
+
+  void on_state(JsonObjectConst data) override {
+    std::string state = data["state"] | "";
+    on_ = state == "on";
+    JsonArrayConst hs = data["attributes"]["hs_color"].as<JsonArrayConst>();
+    if (!hs.isNull() && hs.size() >= 2) {
+      hue_ = clamp_int(static_cast<int>(hs[0].as<float>()), 0, 359);
+      sat_ = clamp_int(static_cast<int>(hs[1].as<float>()), 0, 100);
+    }
+    if (data["attributes"]["brightness"].is<int>())
+      brightness_ = clamp_int((data["attributes"]["brightness"].as<int>() * 100 + 127) / 255, 1, 100);
+    paint();
+  }
+
+  void on_theme() override {
+    ui::set_color(name_, theme::INK);
+    ui::set_color(state_, theme::MUTED);
+    if (swatch_) lv_obj_set_style_border_color(swatch_, ui::color(theme::LINE), 0);
+    paint();
+  }
+
+  void on_tap() override {
+    if (entity_.empty()) return;
+    tessera::action(on_ ? "light.turn_off" : "light.turn_on", entity_);
+  }
+
+ private:
+  static void hold_event(lv_event_t *event) {
+    auto *tile = static_cast<LightTile *>(lv_event_get_user_data(event));
+    if (!tile || tile->entity_.empty()) return;
+    tessera::open_card(tile->plugin_->plugin_id(), "control", tile->entity_, tile->tile_);
+  }
+
+  void paint() {
+    if (swatch_) lv_obj_set_style_bg_color(swatch_, hue_color(hue_, sat_, brightness_), 0);
+    if (state_) ui::set_text(state_, plugin_->text(on_ ? "on" : "off"));
+  }
+
+  const tessera::Plugin *plugin_;
+  std::string entity_;
+  int tile_ = -1, hue_ = 40, sat_ = 100, brightness_ = 70;
+  bool on_ = false;
+  lv_obj_t *root_{}, *swatch_{}, *name_{}, *state_{};
 };
 
 void TesseraColorWheel::setup() {
-  add_tile("wheel", [this]() { return new WheelTile(this); });
+  add_tile("wheel", [this]() { return new LightTile(this); });
+  add_card("control", [this]() { return new WheelCard(this); }, true);
 }
 }  // namespace esphome::tessera_color_wheel
