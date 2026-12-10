@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- Send Home Assistant colour previews at most once per 80 ms for more responsive drags; still send the final selection on release.
+
 ## 0.2.2
 
 - Start with a compact light tile: short tap toggles it, long press opens the full-screen colour wheel.
