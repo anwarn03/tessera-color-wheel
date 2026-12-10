@@ -11,8 +11,9 @@ namespace ui = tessera::ui;
 namespace {
 constexpr float PI = 3.14159265358979323846f;
 // Fine overlapping arcs keep the spectrum visually continuous without a bitmap.
-constexpr int SECTORS = 240;
+constexpr int SECTORS = 180;
 constexpr int ARC_OVERLAP_DEGREES = 1;
+constexpr int RADIAL_LAYERS = 36;
 constexpr uint32_t PREVIEW_INTERVAL_MS = 80;
 int clamp_int(int v, int lo, int hi) { return std::max(lo, std::min(v, hi)); }
 lv_color_t hue_color(int hue, int saturation = 100, int value = 100) {
@@ -36,6 +37,15 @@ class WheelCard : public tessera::Card {
     radius_ = std::min({(width_ - 34) / 2, (height_ - 112) / 2, 164});
     radius_ = std::max(52, radius_);
 
+    auto *disc_base = lv_obj_create(c.parent);
+    lv_obj_set_size(disc_base, radius_ * 2, radius_ * 2);
+    lv_obj_set_pos(disc_base, cx_ - radius_, cy_ - radius_);
+    lv_obj_set_style_radius(disc_base, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(disc_base, lv_color_white(), 0);
+    lv_obj_set_style_border_width(disc_base, 0, 0);
+    lv_obj_remove_flag(disc_base, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(disc_base, LV_OBJ_FLAG_SCROLLABLE);
+
     auto *ring = lv_obj_create(c.parent);
     lv_obj_remove_style_all(ring);
     lv_obj_remove_flag(ring, LV_OBJ_FLAG_CLICKABLE);
@@ -43,16 +53,6 @@ class WheelCard : public tessera::Card {
     lv_obj_set_size(ring, radius_ * 2, radius_ * 2);
     lv_obj_set_pos(ring, cx_ - radius_, cy_ - radius_);
     lv_obj_add_event_cb(ring, draw_ring, LV_EVENT_DRAW_MAIN, this);
-
-    middle_ = lv_obj_create(c.parent);
-    lv_obj_set_size(middle_, 94, 94);
-    lv_obj_set_pos(middle_, cx_ - 47, cy_ - 47);
-    lv_obj_set_style_radius(middle_, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_border_width(middle_, 2, 0);
-    lv_obj_set_style_border_color(middle_, ui::color(theme::INK), 0);
-    lv_obj_set_style_bg_opa(middle_, LV_OPA_COVER, 0);
-    lv_obj_remove_flag(middle_, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_remove_flag(middle_, LV_OBJ_FLAG_CLICKABLE);
 
     percent_ = ui::label(c.parent, Font::BODY_LARGE, theme::INK);
     marker_ = lv_obj_create(c.parent);
@@ -128,7 +128,6 @@ class WheelCard : public tessera::Card {
     ui::set_color(hint_, theme::MUTED);
     lv_obj_set_style_border_color(marker_, ui::color(theme::MUTED), 0);
     lv_obj_set_style_border_color(brightness_thumb_, ui::color(theme::LINE), 0);
-    lv_obj_set_style_border_color(middle_, ui::color(theme::INK), 0);
     lv_obj_set_style_bg_color(bar_, ui::color(theme::MUTED), 0);
     paint();
   }
@@ -141,17 +140,21 @@ class WheelCard : public tessera::Card {
     lv_draw_arc_dsc_t arc;
     lv_draw_arc_dsc_init(&arc);
     arc.center = {bounds.x1 + wheel->radius_, bounds.y1 + wheel->radius_};
-    arc.radius = wheel->radius_;
-    arc.width = 24;
-    for (int i = 0; i < SECTORS; ++i) {
-      arc.start_angle = i * 360 / SECTORS;
-      arc.end_angle = (i + 1) * 360 / SECTORS + ARC_OVERLAP_DEGREES;
-      arc.color = hue_color(i * 360 / SECTORS);
-      lv_draw_arc(lv_event_get_layer(event), &arc);
+    arc.width = std::max(2, (wheel->radius_ - 2) / RADIAL_LAYERS + 1);
+    for (int layer = 0; layer < RADIAL_LAYERS; ++layer) {
+      const int radius = std::max(1, (wheel->radius_ - 2) * (layer + 1) / RADIAL_LAYERS);
+      const int saturation = (layer + 1) * 100 / RADIAL_LAYERS;
+      arc.radius = radius;
+      for (int i = 0; i < SECTORS; ++i) {
+        arc.start_angle = i * 360 / SECTORS;
+        arc.end_angle = (i + 1) * 360 / SECTORS + ARC_OVERLAP_DEGREES;
+        arc.color = hue_color(i * 360 / SECTORS, saturation);
+        lv_draw_arc(lv_event_get_layer(event), &arc);
+      }
     }
   }
 
-  enum class Control { none, hue, saturation, brightness };
+  enum class Control { none, hue, brightness };
   Control control_ = Control::none;
   lv_obj_t *dial_pad_{};
   uint32_t last_preview_{};
@@ -191,21 +194,21 @@ class WheelCard : public tessera::Card {
     lv_indev_get_point(input, &point);
     const int dx = point.x - bounds.x1 - radius_, dy = point.y - bounds.y1 - radius_;
     const int distance = static_cast<int>(std::hypot(dx, dy));
-    const int inner = std::max(1, radius_ - 28);
+    const int max_saturation_radius = std::max(1, radius_ - 10);
     if (control_ == Control::none) {
       if (code == LV_EVENT_RELEASED) return;
       if (pad == dial_pad_ && distance > radius_) return;
-      control_ = pad != dial_pad_ ? Control::brightness
-               : distance >= inner ? Control::hue : Control::saturation;
+      control_ = pad != dial_pad_ ? Control::brightness : Control::hue;
       dirty_ = true;
     }
     const int old_hue = hue_, old_sat = sat_, old_brightness = brightness_;
     if (control_ == Control::brightness)
       brightness_ = clamp_int((point.x - bounds.x1) * 100 / std::max(1, bar_w_ - 1), 1, 100);
-    else if (control_ == Control::saturation)
-      sat_ = clamp_int(distance * 100 / inner, 0, 100);
-    else if (dx || dy)
-      hue_ = (static_cast<int>(std::lround(std::atan2(dy, dx) * 180.f / PI)) + 360) % 360;
+    else {
+      sat_ = clamp_int(distance * 100 / max_saturation_radius, 0, 100);
+      if (distance > 4)
+        hue_ = (static_cast<int>(std::lround(std::atan2(dy, dx) * 180.f / PI)) + 360) % 360;
+    }
     if (!on_ || old_hue != hue_ || old_sat != sat_ || old_brightness != brightness_) {
       on_ = true;
       dirty_ = true;
@@ -235,14 +238,14 @@ class WheelCard : public tessera::Card {
   }
 
   void paint() {
-    if (!middle_) return;
-    lv_obj_set_style_bg_color(middle_, hue_color(hue_, sat_, brightness_), 0);
+    if (!marker_) return;
     lv_obj_set_style_bg_color(fill_, hue_color(hue_, sat_), 0);
     lv_obj_set_width(fill_, std::max(1, bar_w_ * brightness_ / 100));
     lv_obj_set_pos(brightness_thumb_, bar_x_ + (bar_w_ - 1) * brightness_ / 100 - 11, bar_y_ - 3);
     const float rad = hue_ * PI / 180.f;
-    lv_obj_set_pos(marker_, cx_ + static_cast<int>((radius_ - 4) * std::cos(rad)) - 10,
-                           cy_ + static_cast<int>((radius_ - 4) * std::sin(rad)) - 10);
+    const int selected_radius = (radius_ - 10) * sat_ / 100;
+    lv_obj_set_pos(marker_, cx_ + static_cast<int>(selected_radius * std::cos(rad)) - 10,
+                           cy_ + static_cast<int>(selected_radius * std::sin(rad)) - 10);
     char pct[24];
     snprintf(pct, sizeof(pct), "%d%%", brightness_);
     ui::set_text(percent_, on_ ? pct : plugin_->text("off"));
@@ -253,7 +256,7 @@ class WheelCard : public tessera::Card {
   int width_=0, height_=0, cx_=0, cy_=0, radius_=0, bar_x_=0, bar_y_=0, bar_w_=0;
   int hue_=40, sat_=100, brightness_=70;
   bool on_=false;
-  lv_obj_t *middle_{}, *percent_{}, *marker_{}, *bar_{}, *fill_{}, *brightness_thumb_{}, *hint_{};
+  lv_obj_t *percent_{}, *marker_{}, *bar_{}, *fill_{}, *brightness_thumb_{}, *hint_{};
 };
 
 // The page tile stays compact: a short tap switches the light, a hold opens the picker card.
