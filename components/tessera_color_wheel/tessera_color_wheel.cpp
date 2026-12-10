@@ -11,6 +11,7 @@ namespace ui = tessera::ui;
 namespace {
 constexpr float PI = 3.14159265358979323846f;
 constexpr int SECTORS = 36;
+constexpr uint32_t PREVIEW_INTERVAL_MS = 80;
 int clamp_int(int v, int lo, int hi) { return std::max(lo, std::min(v, hi)); }
 lv_color_t hue_color(int hue, int saturation = 100, int value = 100) {
   return lv_color_hsv_to_rgb(static_cast<uint16_t>(hue % 360),
@@ -198,7 +199,8 @@ class WheelCard : public tessera::Card {
       paint();
     }
     const uint32_t now = lv_tick_get();
-    if (code == LV_EVENT_RELEASED || (dirty_ && (!preview_sent_ || now - last_preview_ >= 125))) {
+    if (code == LV_EVENT_RELEASED ||
+        (dirty_ && (!preview_sent_ || now - last_preview_ >= PREVIEW_INTERVAL_MS))) {
       send_color();
       last_preview_ = now;
       preview_sent_ = true;
