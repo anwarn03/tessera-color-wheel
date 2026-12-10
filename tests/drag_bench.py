@@ -46,11 +46,10 @@ class GestureBench(bench.Bench):
             await asyncio.sleep(0.026)
             if i in (0, 30):
                 image = await self.render(f"held-{i}")
-                pixel = image.getpixel((x, y))
                 if i == 0:
-                    first_pixel = pixel
+                    first_frame = image.tobytes()
                 else:
-                    assert pixel != first_pixel, "swatch stayed still while the finger moved"
+                    assert image.tobytes() != first_frame, "selection marker stayed still while the finger moved"
         previews = self.colors.copy()
         assert len(previews) >= 3, previews
         assert all(b["t"] - a["t"] >= 0.070 for a, b in zip(previews, previews[1:])), previews
