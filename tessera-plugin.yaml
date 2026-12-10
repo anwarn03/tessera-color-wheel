@@ -1,7 +1,7 @@
 id: tessera_color_wheel
-version: 0.2.2
+version: 0.2.3
 api: "0.25"
-icon: palette
+icon: lightbulb
 maintainer: anwarn03
 license: MIT
 stage: beta
@@ -19,7 +19,7 @@ permissions:
 tiles:
   - id: wheel
     name: tile_name
-    icon: palette
+    icon: lightbulb
     sizes: { min: 1x1, max: 1x1 }
     memory: 12000
     domains: [light]
