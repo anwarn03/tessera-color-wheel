@@ -10,7 +10,9 @@ namespace ui = tessera::ui;
 
 namespace {
 constexpr float PI = 3.14159265358979323846f;
-constexpr int SECTORS = 36;
+// Fine overlapping arcs keep the spectrum visually continuous without a bitmap.
+constexpr int SECTORS = 240;
+constexpr int ARC_OVERLAP_DEGREES = 1;
 constexpr uint32_t PREVIEW_INTERVAL_MS = 80;
 int clamp_int(int v, int lo, int hi) { return std::max(lo, std::min(v, hi)); }
 lv_color_t hue_color(int hue, int saturation = 100, int value = 100) {
@@ -54,7 +56,7 @@ class WheelCard : public tessera::Card {
 
     percent_ = ui::label(c.parent, Font::BODY_LARGE, theme::INK);
     marker_ = lv_obj_create(c.parent);
-    lv_obj_set_size(marker_, 16, 16);
+    lv_obj_set_size(marker_, 20, 20);
     lv_obj_set_style_radius(marker_, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(marker_, lv_color_white(), 0);
     lv_obj_set_style_border_color(marker_, ui::color(theme::MUTED), 0);
@@ -86,6 +88,16 @@ class WheelCard : public tessera::Card {
     lv_obj_remove_flag(fill_, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_remove_flag(fill_, LV_OBJ_FLAG_SCROLLABLE);
 
+    // Raised thumb makes the brightness level clear over both track and fill.
+    brightness_thumb_ = lv_obj_create(c.parent);
+    lv_obj_set_size(brightness_thumb_, 22, 22);
+    lv_obj_set_style_radius(brightness_thumb_, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(brightness_thumb_, lv_color_white(), 0);
+    lv_obj_set_style_border_color(brightness_thumb_, ui::color(theme::LINE), 0);
+    lv_obj_set_style_border_width(brightness_thumb_, 2, 0);
+    lv_obj_remove_flag(brightness_thumb_, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(brightness_thumb_, LV_OBJ_FLAG_SCROLLABLE);
+
     hint_ = ui::label(c.parent, Font::BODY, theme::MUTED);
     lv_obj_set_size(hint_, width_, ui::line_height(Font::BODY));
     lv_obj_set_pos(hint_, 0, std::min(height_ - ui::line_height(Font::BODY), bar_y_ + 21));
@@ -115,6 +127,7 @@ class WheelCard : public tessera::Card {
     ui::set_color(percent_, theme::INK);
     ui::set_color(hint_, theme::MUTED);
     lv_obj_set_style_border_color(marker_, ui::color(theme::MUTED), 0);
+    lv_obj_set_style_border_color(brightness_thumb_, ui::color(theme::LINE), 0);
     lv_obj_set_style_border_color(middle_, ui::color(theme::INK), 0);
     lv_obj_set_style_bg_color(bar_, ui::color(theme::MUTED), 0);
     paint();
@@ -132,7 +145,7 @@ class WheelCard : public tessera::Card {
     arc.width = 24;
     for (int i = 0; i < SECTORS; ++i) {
       arc.start_angle = i * 360 / SECTORS;
-      arc.end_angle = (i + 1) * 360 / SECTORS;
+      arc.end_angle = (i + 1) * 360 / SECTORS + ARC_OVERLAP_DEGREES;
       arc.color = hue_color(i * 360 / SECTORS);
       lv_draw_arc(lv_event_get_layer(event), &arc);
     }
@@ -226,9 +239,10 @@ class WheelCard : public tessera::Card {
     lv_obj_set_style_bg_color(middle_, hue_color(hue_, sat_, brightness_), 0);
     lv_obj_set_style_bg_color(fill_, hue_color(hue_, sat_), 0);
     lv_obj_set_width(fill_, std::max(1, bar_w_ * brightness_ / 100));
+    lv_obj_set_pos(brightness_thumb_, bar_x_ + (bar_w_ - 1) * brightness_ / 100 - 11, bar_y_ - 3);
     const float rad = hue_ * PI / 180.f;
-    lv_obj_set_pos(marker_, cx_ + static_cast<int>((radius_ - 4) * std::cos(rad)) - 8,
-                           cy_ + static_cast<int>((radius_ - 4) * std::sin(rad)) - 8);
+    lv_obj_set_pos(marker_, cx_ + static_cast<int>((radius_ - 4) * std::cos(rad)) - 10,
+                           cy_ + static_cast<int>((radius_ - 4) * std::sin(rad)) - 10);
     char pct[24];
     snprintf(pct, sizeof(pct), "%d%%", brightness_);
     ui::set_text(percent_, on_ ? pct : plugin_->text("off"));
@@ -239,7 +253,7 @@ class WheelCard : public tessera::Card {
   int width_=0, height_=0, cx_=0, cy_=0, radius_=0, bar_x_=0, bar_y_=0, bar_w_=0;
   int hue_=40, sat_=100, brightness_=70;
   bool on_=false;
-  lv_obj_t *middle_{}, *percent_{}, *marker_{}, *bar_{}, *fill_{}, *hint_{};
+  lv_obj_t *middle_{}, *percent_{}, *marker_{}, *bar_{}, *fill_{}, *brightness_thumb_{}, *hint_{};
 };
 
 // The page tile stays compact: a short tap switches the light, a hold opens the picker card.
@@ -258,14 +272,10 @@ class LightTile : public tessera::Tile {
 
     int side = std::min(c.width, c.height);
     int dot = std::max(16, std::min(34, side / 3));
-    swatch_ = lv_obj_create(c.parent);
-    lv_obj_remove_flag(swatch_, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
-    lv_obj_set_size(swatch_, dot, dot);
-    lv_obj_set_style_radius(swatch_, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_bg_opa(swatch_, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_width(swatch_, 1, 0);
-    lv_obj_set_style_border_color(swatch_, ui::color(theme::LINE), 0);
-    lv_obj_align(swatch_, LV_ALIGN_TOP_MID, 0, std::max(5, side / 10));
+    icon_ = ui::label(c.parent, Font::ICON_SMALL, theme::MUTED);
+    lv_obj_set_size(icon_, dot + 8, dot + 8);
+    lv_obj_set_style_text_align(icon_, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(icon_, LV_ALIGN_TOP_MID, 0, std::max(3, side / 12));
 
     name_ = ui::label(c.parent, Font::BODY_LARGE, theme::INK);
     lv_obj_set_width(name_, c.width - 12);
@@ -296,7 +306,6 @@ class LightTile : public tessera::Tile {
   void on_theme() override {
     ui::set_color(name_, theme::INK);
     ui::set_color(state_, theme::MUTED);
-    if (swatch_) lv_obj_set_style_border_color(swatch_, ui::color(theme::LINE), 0);
     paint();
   }
 
@@ -313,7 +322,11 @@ class LightTile : public tessera::Tile {
   }
 
   void paint() {
-    if (swatch_) lv_obj_set_style_bg_color(swatch_, hue_color(hue_, sat_, brightness_), 0);
+    if (icon_) {
+      ui::set_text(icon_, ui::icon(on_ ? 0xF0335 : 0xF0E4F));
+      lv_obj_set_style_text_color(icon_, on_ ? hue_color(hue_, sat_, std::max(55, brightness_))
+                                             : ui::color(theme::MUTED), 0);
+    }
     if (state_) ui::set_text(state_, plugin_->text(on_ ? "on" : "off"));
   }
 
@@ -321,7 +334,7 @@ class LightTile : public tessera::Tile {
   std::string entity_;
   int tile_ = -1, hue_ = 40, sat_ = 100, brightness_ = 70;
   bool on_ = false;
-  lv_obj_t *root_{}, *swatch_{}, *name_{}, *state_{};
+  lv_obj_t *root_{}, *icon_{}, *name_{}, *state_{};
 };
 
 void TesseraColorWheel::setup() {
