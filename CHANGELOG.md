@@ -1,9 +1,8 @@
 # Changelog
 
-## 0.2.4
+## 0.2.6
 
-- Smooth the colour wheel with 240 overlapping segments, and make the hue marker and brightness thumb easier to see.
-- Show a coloured bulb when the selected light is on and a muted crossed-out bulb when it is off.
+- Keep the responsive 0.2.3 wheel and change only the compact tile icon to show the light's on/off state.
 
 ## 0.2.3
 
