@@ -1,0 +1,30 @@
+id: tessera_color_wheel
+version: 0.2.6
+api: "0.25"
+icon: lightbulb
+maintainer: anwarn03
+license: MIT
+stage: beta
+topics: [home]
+requires:
+  esphome: 2026.9.0
+boards: [guition]
+flash_kb: 51
+
+permissions:
+  home_assistant_actions:
+    - light.turn_on
+    - light.turn_off
+
+tiles:
+  - id: wheel
+    name: tile_name
+    icon: lightbulb
+    sizes: { min: 1x1, max: 1x1 }
+    memory: 12000
+    domains: [light]
+    attributes: [brightness, hs_color]
+    example: tile_example
+
+cards:
+  - { id: control, name: card_name, wide: true }

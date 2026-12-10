@@ -1,0 +1,17 @@
+{
+  "_meta": {
+    "name": "English"
+  },
+  "screen": {
+    "hint": "Hue · Saturation · Brightness",
+    "off": "Off",
+    "on": "On"
+  },
+  "app": {
+    "name": "Color Wheel",
+    "summary": "Tap to switch your light. Hold to open the full-screen colour wheel.",
+    "tile_name": "Light",
+    "tile_example": "RGB light",
+    "card_name": "Colour wheel"
+  }
+}

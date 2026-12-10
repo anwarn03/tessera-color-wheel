@@ -1,0 +1,11 @@
+tiles:
+  - tile: wheel
+    name: Nanoleaf
+    entity: light.nanoleaf
+cards:
+  - card: control
+    entity: light.nanoleaf
+states:
+  light.nanoleaf:
+    state: "on"
+    attributes: { hs_color: [210, 80], brightness: 178 }

@@ -1,0 +1,28 @@
+# Changelog
+
+## 0.2.6
+
+- Keep the responsive 0.2.3 wheel and change only the compact tile icon to show the light's on/off state.
+
+## 0.2.3
+
+- Send Home Assistant colour previews at most once per 80 ms for more responsive drags; still send the final selection on release.
+
+## 0.2.2
+
+- Start with a compact light tile: short tap toggles it, long press opens the full-screen colour wheel.
+- Keep the colour preview responsive when no light entity has been linked yet.
+
+## 0.2.0
+
+- Live hue, saturation and brightness with an immediate local swatch, rate-limited previews and final release action.
+- Guition 4-inch profile and a single drawn hue ring.
+
+
+## 0.1.0
+
+- Initial experimental LVGL hue wheel as a full-page entity tile.
+- Touch selection of hue, saturation and brightness.
+- Home Assistant RGB light commands.
+- No bitmap images or network services.
+- **Not yet hardware-tested or compile-verified.**

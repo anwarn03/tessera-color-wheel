@@ -1,0 +1,77 @@
+name: Validate Tessera plugin
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guition:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tessera: '0.4.104'
+            core: 38608f9f9113bb6c634a9b1296b42f3a4c696b81
+          - tessera: '0.4.116'
+            core: ef3a419f74e972a4360fbcada473ebbd625b2488
+    name: Guition Tessera ${{ matrix.tessera }}
+    runs-on: ubuntu-latest
+    env:
+      TESSERA_TREE: ${{ github.workspace }}/core
+      TESSERA_MANIFEST: ${{ github.workspace }}/core/screen_manager/app/plugin_manifest.py
+      TESSERA_BOARDS: ${{ github.workspace }}/core/screen_manager/app/boards.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: wheel
+      - uses: actions/checkout@v4
+        with:
+          repository: MaxGramser/tessera-plugins
+          ref: 2a2bc9d864a46a9f69ea495073ee00705bea1ce1
+          path: tools-repo
+      - uses: actions/checkout@v4
+        with:
+          repository: MaxGramser/homeassistant_espscreen
+          ref: ${{ matrix.core }}
+          path: core
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: sudo apt-get update && sudo apt-get install -y build-essential libsdl2-dev ninja-build
+      - run: python tools-repo/tools/preview.py --setup
+      - run: echo "$PWD/tools-repo/tools/.cache/preview-venv/bin" >> "$GITHUB_PATH"
+      - name: Official manifest and Guition preview
+        run: |
+          python tools-repo/tools/check.py wheel
+          python tools-repo/tools/preview.py wheel --board guition --strict
+      - name: Simulate continuous touch and inspect native API actions
+        run: PYTHONPATH="$PWD/tools-repo/tools" python wheel/tests/drag_bench.py wheel --board guition --strict --out gesture-report
+      - name: Compile Guition firmware
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64, secrets
+          folder = Path("core/checkout")
+          key = base64.b64encode(secrets.token_bytes(32)).decode()
+          example = Path("core/secrets.yaml.example").read_text()
+          (folder / "secrets.yaml").write_text(example.replace("WILL_BE_UNIQUELY_GENERATED", key, 1))
+          PY
+          cat > core/checkout/wheel.yaml <<'YAML'
+          packages:
+            guition: !include guition.yaml
+            wheel: !include ../../wheel/plugin.yaml
+          external_components:
+            - source: {type: local, path: ../../wheel/components}
+              components: [tessera_color_wheel]
+          YAML
+          esphome config core/checkout/wheel.yaml > /dev/null
+          esphome compile core/checkout/wheel.yaml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guition-preview-${{ matrix.tessera }}
+          path: gesture-report/

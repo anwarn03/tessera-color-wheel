@@ -1,0 +1,17 @@
+{
+  "_meta": {
+    "name": "Français"
+  },
+  "screen": {
+    "hint": "Teinte · Saturation · Luminosité",
+    "off": "Éteint",
+    "on": "Allumé"
+  },
+  "app": {
+    "name": "Roue chromatique",
+    "summary": "Touchez pour allumer ou éteindre. Maintenez pour ouvrir la roue en grand.",
+    "tile_name": "Lumière",
+    "tile_example": "Lampe RGB",
+    "card_name": "Roue chromatique"
+  }
+}
