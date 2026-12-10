@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4
+
+- Smooth the colour wheel with 240 overlapping segments, and make the hue marker and brightness thumb easier to see.
+- Show a coloured bulb when the selected light is on and a muted crossed-out bulb when it is off.
+
 ## 0.2.3
 
 - Send Home Assistant colour previews at most once per 80 ms for more responsive drags; still send the final selection on release.
