@@ -4,7 +4,7 @@ A compact 1×1 light tile for the 4-inch Guition ESP32-S3-4848S040 (480 × 480).
 
 Drag around the ring for hue, drag radially inside it for saturation, or slide the bottom bar for brightness. The control you first touch stays selected through the gesture. The centre shows the selected colour and brightness immediately. The small tile's swatch and on/off state follow Home Assistant.
 
-While the selected value changes, the tile sends a typed `light.turn_on` action with `hs_color` and `brightness_pct` at most once per 125 ms. The release sends the final selection immediately, including when a preview was just sent. A lost press cancels the gesture. Home Assistant state updates received during the gesture leave the preview under the finger's control. The local swatch shows the requested colour. The light's response depends on Home Assistant and the device.
+While the selected value changes, the tile sends a typed `light.turn_on` action with `hs_color` and `brightness_pct` at most once per 80 ms. The release sends the final selection immediately, including when a preview was just sent. A lost press cancels the gesture. Home Assistant state updates received during the gesture leave the preview under the finger's control. The local swatch shows the requested colour. The light's response depends on Home Assistant and the device.
 
 ## Set up
 
