@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.5
+
+- Replace the ring and centre colour swatch with a full colour disc: hue follows direction, saturation follows distance from the centre.
+
 ## 0.2.4
 
 - Smooth the colour wheel with 240 overlapping segments, and make the hue marker and brightness thumb easier to see.
